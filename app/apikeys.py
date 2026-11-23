@@ -1,10 +1,10 @@
 """
-API keys for paying (Unlimited) users.
+API keys for paying (Pro) users.
 
 - A key looks like  tai_<random>  and is shown ONCE at creation.
 - Only its SHA-256 hash is stored in Supabase (table public.api_keys).
 - Keys are rate limited (per key, in memory) and tied to the owner's plan:
-  if the owner is no longer on Unlimited, the key stops working.
+  if the owner is no longer on the Pro plan, the key stops working.
 """
 import asyncio
 import hashlib

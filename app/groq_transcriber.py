@@ -44,7 +44,7 @@ async def check_groq_alive() -> bool:
             return False
 
 
-async def transcribe_audio(wav_path: str, language: str = "auto", dictionary: list[str] | None = None) -> dict:
+async def transcribe_audio(wav_path: str, language: str = "auto", dictionary: list[str] | None = None, darija: bool = False) -> dict:
     """
     Sends the audio file to Groq's Whisper endpoint.
     Returns dict with: text, detected_language, duration
@@ -55,15 +55,14 @@ async def transcribe_audio(wav_path: str, language: str = "auto", dictionary: li
     data = {"model": GROQ_MODEL, "response_format": "verbose_json"}
     if dictionary:
         data["prompt"] = "Use these custom terms when spoken: " + ", ".join(dictionary)
-    if language and language != "auto":
+    if darija:
+        # Darija mode: Whisper has no separate Darija code, so we decode as
+        # Arabic and prime it with common Darija words and French code-switching
+        # terms. This steers recognition away from Modern Standard Arabic spelling.
+        data["language"] = "ar"
+        data["prompt"] = (data.get("prompt", "") + " " + DARIJA_VOCAB_PROMPT).strip()
+    elif language and language != "auto":
         data["language"] = language
-        # Whisper's optional "prompt" primes it with expected vocabulary/style.
-        # For Arabic, priming it with common Darija (Moroccan dialect) words
-        # and code-switched French terms measurably helps recognition —
-        # Whisper otherwise tends to default toward Modern Standard Arabic
-        # spellings that don't match how Darija is actually spoken/written.
-        if language == "ar":
-            data["prompt"] = (data.get("prompt", "") + " " + DARIJA_VOCAB_PROMPT).strip()
 
     try:
         with open(wav_path, "rb") as f:
@@ -89,8 +88,7 @@ async def transcribe_audio(wav_path: str, language: str = "auto", dictionary: li
     # variation, code-switching with French/English common in Morocco).
     # A quick LLM pass catches common speech-recognition mistakes and
     # improves readability, at no extra cost (Groq also hosts free LLMs).
-    effective_language = language if language != "auto" else detected_language
-    if effective_language == "ar" and text:
+    if darija and text:
         try:
             text = await _correct_arabic_text(text)
         except Exception:
@@ -112,7 +110,8 @@ async def transcribe_audio(wav_path: str, language: str = "auto", dictionary: li
 # verbatim in output — it just steers word choice and spelling style.
 DARIJA_VOCAB_PROMPT = (
     "بزاف, واخا, دابا, شحال, بغيت, ماشي, هاد الشي, كاين, "
-    "زعما, صافي, يالله نمشيو, كيفاش, علاش, فين"
+    "زعما, صافي, يالله نمشيو, كيفاش, علاش, فين, "
+    "salam, labas, merci, normalement, wallah"
 )
 
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"

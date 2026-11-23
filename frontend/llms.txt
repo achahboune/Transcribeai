@@ -1,0 +1,26 @@
+# TranscribeAI
+
+> TranscribeAI turns video and audio into text, translations, subtitles and AI summaries. It handles Moroccan Darija (including French words mixed into sentences), Arabic, French and 50+ languages. It accepts public TikTok, Instagram, Facebook and X links, or uploaded audio and video files. YouTube links are not supported.
+
+Operated from Tangier, Morocco. Free plan: 300 minutes per month. Pro plan: from $4.99/month billed yearly or $7/month billed monthly (fair use: 80 hours of audio per month, files up to 60 minutes). Audio files are deleted after processing and transcripts are not stored on our servers.
+
+## Main pages
+- [Home and transcription tool](https://transcribeai.site/): paste a link or upload a file
+- [Darija transcription](https://transcribeai.site/seo/darija-transcription.html): Moroccan Arabic audio and video to text
+- [Arabic transcription](https://transcribeai.site/seo/arabic-transcription.html)
+- [French transcription](https://transcribeai.site/seo/french-transcription.html)
+- [TikTok transcription](https://transcribeai.site/seo/tiktok-transcription.html)
+- [Instagram transcription](https://transcribeai.site/seo/instagram-transcription.html)
+- [Video to text](https://transcribeai.site/seo/video-to-text.html)
+- [Audio to text](https://transcribeai.site/seo/audio-to-text.html)
+- [AI subtitle generator (SRT, VTT)](https://transcribeai.site/seo/ai-subtitle-generator.html)
+
+## For developers
+- [API documentation](https://transcribeai.site/api-docs): transcribe links and files, summaries and subtitle exports with API keys (Pro plan, beta)
+
+## Guides
+- [Blog](https://transcribeai.site/blog/)
+
+## Policies
+- [Privacy Policy](https://transcribeai.site/privacy)
+- [Terms of Service](https://transcribeai.site/terms)

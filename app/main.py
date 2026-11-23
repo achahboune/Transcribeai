@@ -8,11 +8,16 @@ TranscribeAI — Render orchestrator.
 """
 
 import asyncio
+import re
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi.exception_handlers import http_exception_handler as _default_http_handler
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -26,6 +31,7 @@ from .downloader import (
     DownloadError,
 )
 from .groq_transcriber import (
+    LANGUAGE_NAMES,
     transcribe_audio,
     translate_result,
     summarize_transcript,
@@ -52,11 +58,58 @@ app = FastAPI(title="TranscribeAI Orchestrator")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        "https://transcribeai.site",
+        "https://www.transcribeai.site",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Compress HTML/JSON/CSS responses (big win on mobile connections).
+app.add_middleware(GZipMiddleware, minimum_size=800)
+
+
+@app.middleware("http")
+async def security_and_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "SAMEORIGIN")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.headers.get("x-forwarded-proto") == "https":
+        h.setdefault("Strict-Transport-Security", "max-age=31536000")
+    path = request.url.path
+    if "Cache-Control" not in h:
+        if path.startswith("/api/"):
+            h["Cache-Control"] = "no-store"
+        elif path.startswith("/fonts/"):
+            h["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path.endswith((".png", ".ico", ".svg", ".webmanifest")):
+            h["Cache-Control"] = "public, max-age=604800"
+        elif path.endswith((".css", ".js", ".txt", ".xml")):
+            h["Cache-Control"] = "public, max-age=3600"
+        else:
+            h["Cache-Control"] = "public, max-age=300, must-revalidate"
+    return response
+
+
+@app.exception_handler(StarletteHTTPException)
+async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Friendly HTML 404 page for visitors; JSON errors stay JSON for the API."""
+    if (
+        exc.status_code == 404
+        and not request.url.path.startswith("/api")
+        and "text/html" in request.headers.get("accept", "")
+    ):
+        page = FRONTEND_DIR / "404.html"
+        if page.exists():
+            return FileResponse(str(page), status_code=404, media_type="text/html; charset=utf-8")
+    return await _default_http_handler(request, exc)
 
 app.include_router(billing_router)
 app.include_router(contact_router)
@@ -91,14 +144,18 @@ SEO_PAGES = [
     "ai-subtitle-generator",
     "arabic-transcription",
     "french-transcription",
+    "darija-transcription",
 ]
 
+
+SEGMENT_PAGES = ["video-agencies", "creators", "automation"]
 
 BLOG_POSTS = [
     "how-to-transcribe-a-tiktok-video",
     "how-to-transcribe-an-instagram-reel",
     "how-to-create-srt-subtitles-from-a-video",
     "audio-to-text-tips-for-accurate-transcripts",
+    "how-to-transcribe-moroccan-darija-audio",
 ]
 
 
@@ -113,44 +170,41 @@ def robots_txt():
     )
 
 
+def _lastmod(rel_file: str) -> str | None:
+    f = FRONTEND_DIR / rel_file
+    if not f.exists():
+        return None
+    return datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d")
+
+
 @app.get("/sitemap.xml", response_class=Response)
 def sitemap_xml():
+    base = "https://transcribeai.site"
     urls = [
-        ("https://transcribeai.site/", "weekly", "1.0"),
-        *[
-            (
-                f"https://transcribeai.site/seo/{slug}.html",
-                "monthly",
-                "0.8",
-            )
-            for slug in SEO_PAGES
-        ],
-        ("https://transcribeai.site/blog/", "weekly", "0.7"),
-        ("https://transcribeai.site/api-docs", "monthly", "0.5"),
-        *[
-            (
-                f"https://transcribeai.site/blog/{slug}.html",
-                "monthly",
-                "0.6",
-            )
-            for slug in BLOG_POSTS
-        ],
+        (f"{base}/", "weekly", "1.0", "index.html"),
+        *[(f"{base}/seo/{slug}.html", "monthly", "0.8", f"seo/{slug}.html") for slug in SEO_PAGES],
+        *[(f"{base}/for/{slug}", "monthly", "0.7", f"for/{slug}.html") for slug in SEGMENT_PAGES],
+        (f"{base}/blog/", "weekly", "0.7", "blog/index.html"),
+        *[(f"{base}/blog/{slug}.html", "monthly", "0.6", f"blog/{slug}.html") for slug in BLOG_POSTS],
+        (f"{base}/api-docs", "monthly", "0.5", "api-docs.html"),
+        (f"{base}/privacy", "yearly", "0.3", "privacy.html"),
+        (f"{base}/terms", "yearly", "0.3", "terms.html"),
     ]
 
     body = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
-
-    for loc, changefreq, priority in urls:
+    for loc, changefreq, priority, rel_file in urls:
+        lastmod = _lastmod(rel_file)
         body.append(
-            f"  <url>"
+            "  <url>"
             f"<loc>{loc}</loc>"
-            f"<changefreq>{changefreq}</changefreq>"
+            + (f"<lastmod>{lastmod}</lastmod>" if lastmod else "")
+            + f"<changefreq>{changefreq}</changefreq>"
             f"<priority>{priority}</priority>"
-            f"</url>"
+            "</url>"
         )
-
     body.append("</urlset>")
 
     return Response(
@@ -186,6 +240,84 @@ def serve_seo_css():
         str(page),
         media_type="text/css",
     )
+
+
+@app.get("/og-image.png")
+def serve_og_image():
+    page = FRONTEND_DIR / "og-image.png"
+    if not page.exists():
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return FileResponse(str(page), media_type="image/png")
+
+
+def _serve_static_page(name: str):
+    page = FRONTEND_DIR / f"{name}.html"
+    if not page.exists():
+        raise HTTPException(status_code=404, detail="Page not found.")
+    return FileResponse(str(page), media_type="text/html; charset=utf-8")
+
+
+@app.get("/for/{slug}")
+@app.get("/for/{slug}/")
+def segment_page(slug: str):
+    if slug not in SEGMENT_PAGES:
+        raise HTTPException(status_code=404, detail="Page not found.")
+    page = FRONTEND_DIR / "for" / f"{slug}.html"
+    if not page.exists():
+        raise HTTPException(status_code=404, detail="Page not found.")
+    return FileResponse(str(page), media_type="text/html; charset=utf-8")
+
+
+_ROOT_FILES = {
+    "favicon.ico": "image/x-icon",
+    "apple-touch-icon.png": "image/png",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+    "site.webmanifest": "application/manifest+json",
+    "llms.txt": "text/plain; charset=utf-8",
+    "consent.js": "application/javascript; charset=utf-8",
+}
+
+
+def _make_root_handler(filename: str, media_type: str):
+    def handler():
+        f = FRONTEND_DIR / filename
+        if not f.exists():
+            raise HTTPException(status_code=404, detail="Not found.")
+        return FileResponse(str(f), media_type=media_type)
+    return handler
+
+
+for _name, _media in _ROOT_FILES.items():
+    app.add_api_route(f"/{_name}", _make_root_handler(_name, _media), methods=["GET", "HEAD"], include_in_schema=False)
+
+
+@app.get("/fonts/{filename}")
+def serve_font(filename: str):
+    if not re.fullmatch(r"[a-z0-9.\-]+\.woff2", filename):
+        raise HTTPException(status_code=404, detail="Not found.")
+    f = FRONTEND_DIR / "fonts" / filename
+    if not f.exists():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(str(f), media_type="font/woff2")
+
+
+@app.get("/api/public-config")
+def public_config():
+    """Non-secret settings the web page needs (analytics id)."""
+    return {"ga_id": settings.ga_measurement_id or ""}
+
+
+@app.get("/privacy")
+@app.get("/privacy/")
+def privacy_page():
+    return _serve_static_page("privacy")
+
+
+@app.get("/terms")
+@app.get("/terms/")
+def terms_page():
+    return _serve_static_page("terms")
 
 
 @app.get("/favicon.svg")
@@ -285,13 +417,29 @@ def french_transcription():
     return serve_seo_page("french-transcription")
 
 
+@app.get("/seo/darija-transcription.html")
+def darija_transcription():
+    return serve_seo_page("darija-transcription")
+
+
 # ---------------------------------------------------------------------------
 # API models
 # ---------------------------------------------------------------------------
 
+def parse_source_language(source: str | None) -> tuple[str, bool]:
+    """Spoken-language hint from the UI/API -> (whisper language code, darija mode)."""
+    s = (source or "auto").strip().lower()
+    if s == "darija":
+        return "ar", True
+    if s in LANGUAGE_NAMES:
+        return s, False
+    return "auto", False
+
+
 class TranscribeRequest(BaseModel):
     url: HttpUrl
-    language: str = "auto"
+    language: str = "auto"          # OUTPUT language ("auto" = no translation)
+    source_language: str = "auto"   # spoken language: "auto", "darija" or a code
     dictionary: str = Field(default="", max_length=4000)
 
 
@@ -376,7 +524,7 @@ async def api_keys_create(payload: KeyCreate, user=Depends(get_current_user)):
     if not has_plan(profile.get("plan", "free"), "creator"):
         raise HTTPException(
             status_code=402,
-            detail="API access is available on the Unlimited plan.",
+            detail="API access is available on the Pro plan.",
         )
     return await create_key(user["id"], payload.name.strip() or "My key")
 
@@ -433,7 +581,7 @@ async def transcribe(
             status_code=402,
             detail=(
                 f"You've used your {minutes_limit} min/month "
-                f"on the {plan} plan. Upgrade to Unlimited to continue."
+                f"on the {plan} plan. Upgrade to Pro to continue."
             ),
         )
 
@@ -453,7 +601,7 @@ async def transcribe(
             status_code=402,
             detail=(
                 "Custom dictionary is available on "
-                "the Unlimited plan."
+                "the Pro plan."
             ),
         )
 
@@ -492,10 +640,12 @@ async def transcribe(
         # 3. Transcribe via Groq.
         # The language picker is the OUTPUT language: Whisper always detects the
         # spoken language, then the text is translated if a language was chosen.
+        src_lang, darija = parse_source_language(payload.source_language)
         result = await transcribe_audio(
             download["wav_path"],
-            language="auto",
+            language=src_lang,
             dictionary=dictionary,
+            darija=darija,
         )
         result = await translate_result(result, payload.language)
 
@@ -549,6 +699,7 @@ async def transcribe_file(
     request: Request,
     language: str = "auto",
     filename: str = "",
+    source_language: str = "auto",
     user=Depends(get_current_user),
 ):
     """Transcribe an uploaded audio/video file. The file is sent as the raw
@@ -564,7 +715,7 @@ async def transcribe_file(
             status_code=402,
             detail=(
                 f"You've used your {minutes_limit} min/month "
-                f"on the {plan} plan. Upgrade to Unlimited to continue."
+                f"on the {plan} plan. Upgrade to Pro to continue."
             ),
         )
     if not groq_configured():
@@ -625,8 +776,9 @@ async def transcribe_file(
                 convert_media_file, str(src_path), max_duration_seconds=max_seconds
             )
 
+        src_lang, darija = parse_source_language(source_language)
         result = await transcribe_audio(
-            converted["wav_path"], language="auto", dictionary=None
+            converted["wav_path"], language=src_lang, dictionary=None, darija=darija
         )
         result = await translate_result(result, language)
 
@@ -670,7 +822,7 @@ async def summary(
             status_code=402,
             detail=(
                 "AI summaries are available on "
-                "the Unlimited plan."
+                "the Pro plan."
             ),
         )
 
@@ -720,7 +872,7 @@ async def export_transcript(
             status_code=402,
             detail=(
                 "This export format is available on "
-                "the Unlimited plan."
+                "the Pro plan."
             ),
         )
 

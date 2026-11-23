@@ -31,7 +31,7 @@ async def get_current_user(authorization: str = Header(None)) -> dict:
         if not has_plan(profile.get("plan", "free"), "creator"):
             raise HTTPException(
                 status_code=403,
-                detail="API access requires the Unlimited plan.",
+                detail="API access requires the Pro plan.",
             )
         apikeys.touch_soon(row["id"])
         return {"id": row["user_id"], "email": profile.get("email"), "auth": "api_key"}

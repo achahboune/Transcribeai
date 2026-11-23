@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     groq_summary_model: str = "openai/gpt-oss-20b"
     # Model used to translate transcripts. Empty = same as the summary model.
     groq_translate_model: str = ""
+    # Google Analytics 4 measurement id (G-XXXXXXXXXX). Empty = analytics disabled.
+    ga_measurement_id: str = ""
     pyannote_auth_token: str = ""
 
     # PayPal Subscriptions — sandbox by default. Empty client_secret means
@@ -40,7 +42,7 @@ class Settings(BaseSettings):
 settings = Settings()
 
 # Minutes of audio per billing period. "unlimited" is a fair-use cap (80 h).
-# "creator" / "pro" are legacy plans: existing subscribers get Unlimited access.
+# "creator" / "pro" are legacy plans: existing subscribers get the same access as "unlimited" (shown as "Pro" on the site).
 PLAN_LIMITS_MINUTES = {
     "free": 300,
     "unlimited": 4800,

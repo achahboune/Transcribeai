@@ -1,0 +1,13 @@
+{
+  "name": "TranscribeAI",
+  "short_name": "TranscribeAI",
+  "description": "Video and audio to text in Darija, Arabic, French and 50+ languages.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#82CAFF",
+  "theme_color": "#0D7A6C",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

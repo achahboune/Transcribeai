@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Video Transcription Online | TranscribeAI</title>
+<meta name="description" content="Transcribe videos from YouTube, TikTok, Instagram, Facebook and X with AI. Get clean transcripts, summaries and subtitle exports in minutes.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="TranscribeAI">
+<link rel="canonical" href="https://transcribeai.site/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TranscribeAI">
+<meta property="og:title" content="AI Video Transcription Online | TranscribeAI">
+<meta property="og:description" content="Turn public video links into clean transcripts, summaries and subtitle files with AI.">
+<meta property="og:url" content="https://transcribeai.site/">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Video Transcription Online | TranscribeAI">
+<meta name="twitter:description" content="Transcribe public videos, create summaries and export subtitles with TranscribeAI.">
+<meta name="theme-color" content="#82CAFF">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "TranscribeAI",
+  "url": "https://transcribeai.site/",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web",
+  "description": "AI video transcription tool with summaries and subtitle exports.",
+  "offers": [
+    {"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},
+    {"@type":"Offer","name":"Creator","price":"9","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","billingDuration":"P1M"}},
+    {"@type":"Offer","name":"Pro","price":"19","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","billingDuration":"P1M"}}
+  ],
+  "featureList": ["Video transcription", "AI summaries", "TXT export", "DOCX export", "SRT export", "VTT export"]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {"@type":"Question","name":"What videos can I transcribe?","acceptedAnswer":{"@type":"Answer","text":"Public links from supported major video platforms can be transcribed, subject to availability and access rules."}},
+    {"@type":"Question","name":"Can I export subtitles?","acceptedAnswer":{"@type":"Answer","text":"Creator and Pro users can export SRT and VTT subtitle files. TXT export is available on the Free plan."}},
+    {"@type":"Question","name":"Do I need a credit card to start?","acceptedAnswer":{"@type":"Answer","text":"No. The Free plan can be started without a credit card."}}
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root{
+    --bg: #82CAFF;
+    --bg-raised: #FFFFFF;
+    --bg-inset: #F0F6FF;
+    --border: #B8DDFF;
+    --text: #1A1A1A;
+    --text-dim: #333333;
+    --text-faint: #4D4D4D;
+    --signal: #0D7A6C;
+    --signal-soft: #E3F2EE;
+    --signal-text-on: #FFFFFF;
+    --amber: #B8790A;
+    --danger: #C4453A;
+    --danger-soft: #FBEAE8;
+    --radius: 10px;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --shadow: 0 1px 2px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth; overflow-x:hidden;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    text-rendering:optimizeLegibility;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--signal); color:#FFFFFF;}
+
+  .shell{max-width:960px; margin:0 auto; padding:0 24px 120px;}
+  header.top{
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+    max-width:960px; margin:0 auto; padding:24px 24px 28px;
+  }
+  .logo{
+    display:flex; align-items:center; gap:10px;
+    font-weight:600; font-size:17px; letter-spacing:-0.01em;
+  }
+  .logo-mark{
+    width:26px; height:26px; border-radius:6px;
+    background:var(--signal);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .logo-mark svg{width:14px; height:14px;}
+  .auth-area{display:flex; align-items:center; justify-content:flex-end; gap:12px; font-size:14px;}
+  header.top > .logo{justify-self:start;}
+  header.top > .auth-area{justify-self:end;}
+  .pill{
+    padding:6px 12px; border-radius:100px; font-size:12.5px;
+    background:var(--bg-raised); color:var(--text-dim); border:1px solid var(--border);
+    font-family:var(--mono);
+  }
+  .status-dot{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px;
+    color:var(--text-faint); font-family:var(--mono);
+  }
+  .status-dot .dot{width:6px; height:6px; border-radius:50%; background:var(--text-faint);}
+  .status-dot.online .dot{background:var(--signal); box-shadow:0 0 6px var(--signal);}
+  .status-dot.offline .dot{background:var(--danger);}
+
+  button, .btn{font-family:var(--font); cursor:pointer; border:none; outline:none;}
+  .btn-ghost{
+    background:transparent; color:var(--text-dim); font-size:14px;
+    padding:8px 4px; border-bottom:1px solid transparent; cursor:pointer;
+  }
+  .btn-ghost:hover{color:var(--text);}
+  .btn-signin{
+    background:var(--bg-raised); color:var(--text); border:1px solid var(--border);
+    padding:9px 16px; border-radius:8px; font-size:14px; font-weight:500;
+    transition:border-color .15s ease;
+  }
+  .btn-signin:hover{border-color:var(--signal);}
+
+  .hero{padding:28px 0 30px; text-align:center;}
+  .hero h1{
+    font-size:clamp(26px, 5.5vw, 40px); font-weight:600; letter-spacing:-0.03em; line-height:1.15;
+    max-width:760px; margin:0 auto;
+  }
+  .hero p{color:var(--text); font-size:clamp(13px, 2.6vw, 16px); margin:14px auto 0; max-width:620px;}
+
+  .service-banner{
+    display:flex; align-items:center; gap:10px; margin-bottom:20px;
+    padding:11px 14px; border-radius:8px; font-size:13px; border:1px solid var(--border);
+    background:var(--bg-raised); color:var(--text-dim);
+  }
+  .service-banner.offline{border-color:rgba(240,102,90,0.3); background:rgba(240,102,90,0.06); color:#F0938A;}
+
+  .card{
+    background:var(--bg-raised); border:1px solid var(--border);
+    border-radius:var(--radius); padding:24px;
+  }
+  .field-label{
+    font-size:12.5px; color:var(--text-faint); font-family:var(--mono);
+    margin-bottom:8px; display:block;
+  }
+  .url-row{display:flex; gap:10px; margin-bottom:14px;}
+  .url-input{
+    flex:1; background:var(--bg-inset); border:1px solid var(--border);
+    border-radius:8px; padding:13px 14px; color:var(--text); font-size:14.5px;
+    font-family:var(--font);
+  }
+  .url-input:focus{border-color:var(--signal); outline:none;}
+  .url-input::placeholder{color:var(--text-faint);}
+
+  .controls-row{display:flex; gap:10px; align-items:center;}
+  .lang-select{
+    background:var(--bg-inset); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; color:var(--text); font-size:14px; font-family:var(--font);
+    min-width:180px; cursor:pointer;
+  }
+  .lang-select:focus{border-color:var(--signal); outline:none;}
+
+  .btn-primary{
+    background:var(--signal); color:#FFFFFF; font-weight:600; font-size:14px;
+    padding:11px 22px; border-radius:8px; transition:filter .15s ease, transform .1s ease;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    flex:0 0 auto; white-space:nowrap;
+  }
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:active{transform:scale(0.99);}
+  .btn-primary:disabled{background:var(--border); color:var(--text-faint); cursor:not-allowed;}
+
+  .spinner{
+    width:15px; height:15px; border-radius:50%;
+    border:2px solid rgba(11,29,27,0.25); border-top-color:#FFFFFF;
+    animation:spin 0.7s linear infinite; display:none;
+  }
+  .btn-primary.loading .spinner{display:inline-block;}
+  .btn-primary.loading .btn-label{display:none;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .status-line{
+    margin-top:12px; font-size:13px; color:var(--text-dim); font-family:var(--mono);
+    display:none;
+  }
+  .status-line.show{display:block;}
+  .status-line.error{color:var(--danger);}
+
+  .usage-bar-wrap{margin-top:16px; padding-top:16px; border-top:1px solid var(--border); display:none;}
+  .usage-bar-wrap.show{display:block;}
+  .usage-label{
+    display:flex; justify-content:space-between; font-size:12px; color:var(--text-faint);
+    font-family:var(--mono); margin-bottom:6px;
+  }
+  .usage-track{height:4px; background:var(--bg-inset); border-radius:2px; overflow:hidden;}
+  .usage-fill{height:100%; background:var(--signal); border-radius:2px; transition:width .3s ease;}
+
+  .result-card{
+    margin-top:18px; background:var(--bg-raised); border:1px solid var(--border);
+    border-radius:var(--radius); padding:22px; display:none;
+  }
+  .result-card.show{display:block;}
+  .result-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+  .result-title{font-size:13px; color:var(--text-faint); font-family:var(--mono);}
+  .copy-btn{
+    background:var(--bg-inset); border:1px solid var(--border); color:var(--text);
+    padding:7px 13px; border-radius:7px; font-size:13px; display:flex; align-items:center; gap:6px;
+    transition:border-color .15s ease;
+  }
+  .copy-btn:hover{border-color:var(--signal);}
+  .copy-btn.copied{border-color:var(--signal); color:var(--signal);}
+  .transcript-text{
+    font-size:15px; line-height:1.7; white-space:pre-wrap; color:var(--text);
+    max-height:420px; overflow-y:auto; padding-right:4px;
+  }
+  .transcript-text::-webkit-scrollbar{width:6px;}
+  .transcript-text::-webkit-scrollbar-thumb{background:var(--border); border-radius:3px;}
+
+  .pricing{margin-top:48px;}
+  .pricing-head{margin-bottom:28px;}
+  .pricing-head h2{font-size:24px; font-weight:600; letter-spacing:-0.02em;}
+  .pricing-head p{color:var(--text-dim); font-size:14.5px; margin-top:8px;}
+  .plans{display:flex; flex-direction:column; gap:12px;}
+  .plan{
+    border:1px solid var(--border); border-radius:var(--radius); padding:22px;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:20px;
+    background:var(--bg-raised);
+  }
+  @media (min-width:900px){
+    .plans{display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; align-items:stretch;}
+    .plan{flex-direction:column; align-items:stretch; gap:16px;}
+    .plan-cta{width:100%; text-align:center;}
+  }
+  .plan.featured{
+    border-color:var(--signal); background:var(--signal-soft);
+    position:relative;
+  }
+  .plan.featured::before{
+    content:'MOST POPULAR'; position:absolute; top:-9px; left:20px;
+    background:var(--signal); color:#FFFFFF; font-size:10.5px; font-weight:700;
+    letter-spacing:0.04em; padding:3px 9px; border-radius:100px; font-family:var(--mono);
+  }
+  .plan-info h3{font-size:17px; font-weight:600;}
+  .plan-price{font-size:14px; color:var(--text-dim); margin-top:2px; font-family:var(--mono);}
+  .plan-price b{color:var(--text); font-size:17px; font-family:var(--font);}
+  .plan-features{list-style:none; margin-top:12px; display:flex; flex-direction:column; gap:6px;}
+  .plan-features li{font-size:13.5px; color:var(--text-dim); padding-left:16px; position:relative;}
+  .plan-features li::before{content:'—'; position:absolute; left:0; color:var(--text-faint);}
+  .plan-cta{
+    background:var(--bg-inset); border:1px solid var(--border); color:var(--text);
+    padding:10px 18px; border-radius:8px; font-size:13.5px; font-weight:500;
+    white-space:nowrap; transition:border-color .15s ease;
+  }
+  .plan.featured .plan-cta{background:var(--signal); color:#FFFFFF; border-color:var(--signal); font-weight:600;}
+  .plan-cta:hover{filter:brightness(1.05);}
+  .paypal-btn-wrap{margin-top:14px; min-height:35px; position:relative; z-index:1;}
+  .paypal-btn-wrap.disabled{opacity:0.4; pointer-events:none;}
+
+  .contact{margin-top:48px;}
+  .contact-head{margin-bottom:24px;}
+  .contact-head h2{font-size:24px; font-weight:600; letter-spacing:-0.02em; color:var(--text);}
+  .contact-head p{color:var(--text-dim); font-size:14.5px; margin-top:8px;}
+  .contact-card{
+    background:var(--bg-raised); border:1px solid var(--border);
+    border-radius:var(--radius); padding:24px; box-shadow:var(--shadow);
+    max-width:680px; margin:0 auto;
+  }
+  .contact-card label{margin-top:14px;}
+  .contact-card label:first-of-type{margin-top:0;}
+  .contact-card input, .contact-card textarea{
+    width:100%; background:var(--bg-inset); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; color:var(--text); font-size:14px; font-family:var(--font);
+    margin-bottom:2px; resize:vertical;
+  }
+  .contact-card input:focus, .contact-card textarea:focus{border-color:var(--signal); outline:none;}
+  .contact-card .btn-primary{margin-top:16px;}
+  .contact-error{color:var(--danger); font-size:13px; margin-top:8px; display:none;}
+  .contact-error.show{display:block;}
+  .contact-success{
+    display:none; align-items:center; gap:8px; color:var(--signal);
+    font-size:14px; font-weight:500; padding:12px 0;
+  }
+  .contact-success.show{display:flex;}
+  .contact-form-hidden{display:none;}
+
+  footer{
+    max-width:960px; margin:80px auto 0; padding:24px; border-top:1px solid var(--border);
+    display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-faint);
+  }
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(6,7,9,0.88); backdrop-filter:blur(6px);
+    display:none; align-items:center; justify-content:center; z-index:99999; padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--bg-raised); border:1px solid var(--border); border-radius:14px;
+    padding:28px; width:100%; max-width:380px; position:relative;
+  }
+  .modal h3{font-size:18px; font-weight:600; margin-bottom:4px;}
+  .modal p.sub{color:var(--text-dim); font-size:13.5px; margin-bottom:20px;}
+  .modal input{
+    width:100%; background:var(--bg-inset); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; color:var(--text); font-size:14px; margin-bottom:10px; font-family:var(--font);
+  }
+  .modal input:focus{border-color:var(--signal); outline:none;}
+  .modal .btn-primary{width:100%; margin-top:6px;}
+  .modal-close{position:absolute; top:18px; right:18px; background:none; color:var(--text-faint); font-size:20px;}
+  .modal-toggle{text-align:center; margin-top:16px; font-size:13.5px; color:var(--text-dim);}
+  .modal-toggle a{color:var(--signal); cursor:pointer;}
+  .modal-error{color:var(--danger); font-size:13px; margin-bottom:10px; display:none;}
+  .modal-error.show{display:block;}
+  .modal-success{color:var(--signal); font-size:13px; margin-bottom:10px; display:none;}
+  .modal-success.show{display:block;}
+
+  @media (max-width:600px){
+    .shell{padding:0 16px 100px;}
+    header.top{padding:20px 16px 18px; grid-template-columns:1fr auto;}
+    .logo{font-size:14px; gap:8px;}
+    .auth-area{gap:8px;}
+    .auth-area a.btn-ghost{display:none;}
+    .pill{max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    .btn-signin{padding:8px 12px; font-size:13px;}
+    .hero{padding:4px 0 22px;}
+    .card{padding:18px;}
+    .controls-row{flex-direction:column; align-items:stretch;}
+    .lang-select{width:100%;}
+    .plan{flex-direction:column; padding:20px;}
+    .plan-cta{width:100%; text-align:center;}
+    .service-banner{font-size:12px; padding:10px 12px;}
+    .result-card{padding:18px;}
+    footer{flex-direction:column; gap:6px; text-align:center; margin-top:56px;}
+  }
+
+  @media (max-width:380px){
+    .hero h1{letter-spacing:-0.02em;}
+    .plan-price b{font-size:22px;}
+  }
+  @media (max-width:700px){.seo-grid{grid-template-columns:1fr !important;}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#FFFFFF"/></svg>
+    </div>
+    TranscribeAI
+  </div>
+  <div class="auth-area" id="authArea">
+    <span class="btn-ghost" onclick="openAuthModal('signin')">Sign in</span>
+    <button class="btn-signin" onclick="openAuthModal('signup')">Get started</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <section class="hero">
+    <h1>AI Video Transcription Online</h1>
+    <p>Turn video into clear words. Transcribe public video links, create AI summaries, and export subtitles in minutes.</p>
+  </section>
+
+  <section class="card">
+    <label class="field-label">VIDEO LINK</label>
+    <div class="url-row">
+      <input type="text" class="url-input" id="urlInput" name="q_vlink_9f3" placeholder="Paste a public video link..." autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onkeydown="if(event.key==='Enter'){event.preventDefault();handleTranscribe();}">
+    </div>
+
+    <label class="field-label">LANGUAGE</label>
+    <div class="controls-row">
+      <select class="lang-select" id="langSelect">
+        <option value="auto">Detect automatically</option>
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="es">Spanish</option>
+        <option value="ar">Arabic</option>
+        <option value="de">German</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="nl">Dutch</option>
+        <option value="ru">Russian</option>
+        <option value="zh">Chinese</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="tr">Turkish</option>
+        <option value="hi">Hindi</option>
+        <option value="pl">Polish</option>
+      </select>
+      <button class="btn-primary" id="transcribeBtn" onclick="handleTranscribe()">
+        <span class="spinner"></span>
+        <span class="btn-label">Transcribe</span>
+      </button>
+    </div>
+
+    <div class="status-line" id="statusLine"></div>
+
+    <div class="usage-bar-wrap" id="usageWrap">
+      <div class="usage-label">
+        <span>Usage this month</span>
+        <span id="usageText">0 / 30 min</span>
+      </div>
+      <div class="usage-track"><div class="usage-fill" id="usageFill" style="width:0%"></div></div>
+    </div>
+  </section>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-head">
+      <span class="result-title" id="resultMeta">TRANSCRIPT</span>
+      <button class="copy-btn" id="copyBtn" onclick="handleCopy()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span id="copyLabel">Copy</span>
+      </button>
+    </div>
+    <div class="transcript-text" id="transcriptText"></div>
+    <div id="featureActions" style="display:none; gap:8px; flex-wrap:wrap; margin-top:16px">
+      <button class="copy-btn" onclick="handleSummary()"><span>AI summary</span></button>
+      <button class="copy-btn" onclick="handleExport('txt')"><span>TXT</span></button>
+      <button class="copy-btn" onclick="handleExport('docx')"><span>DOCX</span></button>
+      <button class="copy-btn" onclick="handleExport('srt')"><span>SRT</span></button>
+      <button class="copy-btn" onclick="handleExport('vtt')"><span>VTT</span></button>
+    </div>
+    <div id="summaryCard" style="display:none; margin-top:16px; padding:14px; border-top:1px solid var(--line)">
+      <div class="result-title">AI SUMMARY</div>
+      <div id="summaryText" class="transcript-text" style="margin-top:8px; white-space:pre-wrap"></div>
+    </div>
+  </div>
+
+  <section class="seo-content card" aria-labelledby="seo-title" style="margin-top:48px;">
+    <h2 id="seo-title">AI video transcription made simple</h2>
+    <p>TranscribeAI turns public video links into readable text so you can search, edit, summarize, and reuse spoken content. Choose a language or let the service detect it automatically, then work from the generated transcript.</p>
+    <div class="seo-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;">
+      <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:8px;padding:16px;"><h3 style="font-size:17px;margin-bottom:6px;">From popular video links</h3><p style="font-size:14px;color:var(--text-dim);margin:0;">Paste a public link from supported video platforms and start a transcription from one place.</p></div>
+      <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:8px;padding:16px;"><h3 style="font-size:17px;margin-bottom:6px;">Transcript to useful files</h3><p style="font-size:14px;color:var(--text-dim);margin:0;">Keep the transcript as text or use Creator and Pro exports for DOCX, SRT and VTT workflows.</p></div>
+      <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:8px;padding:16px;"><h3 style="font-size:17px;margin-bottom:6px;">Multilingual transcription</h3><p style="font-size:14px;color:var(--text-dim);margin:0;">English, French, Arabic and other supported languages are available from the language selector.</p></div>
+      <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:8px;padding:16px;"><h3 style="font-size:17px;margin-bottom:6px;">Built for real workflows</h3><p style="font-size:14px;color:var(--text-dim);margin:0;">Use transcripts for research, interviews, content repurposing, subtitles, notes and searchable archives.</p></div>
+    </div>
+    <h2 style="margin-top:28px;font-size:22px;">Popular transcription tools</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:9px;">
+      <a href="/youtube-transcription">YouTube transcription</a>
+      <a href="/tiktok-transcription">TikTok transcription</a>
+      <a href="/instagram-transcription">Instagram transcription</a>
+      <a href="/video-to-text">Video to text</a>
+      <a href="/audio-to-text">Audio to text</a>
+      <a href="/ai-subtitle-generator">AI subtitle generator</a>
+      <a href="/arabic-transcription">Arabic transcription</a>
+      <a href="/french-transcription">French transcription</a>
+    </div>
+  </section>
+
+  <section class="pricing" id="pricing">
+    <div class="pricing-head">
+      <h2>Simple pricing</h2>
+      <p>Start free. Upgrade when you need more minutes and formats. <span style="color:var(--text-faint)">Beta launch pricing.</span></p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <div class="plan-info">
+          <h3>Free</h3>
+          <div class="plan-price"><b>$0</b> / month</div>
+          <ul class="plan-features">
+            <li>30 min / month</li>
+            <li>Audio + video</li>
+            <li>TXT export</li>
+            <li>No credit card required</li>
+            <li>Start in under 2 minutes</li>
+          </ul>
+        </div>
+        <button class="plan-cta" id="freePlanBtn" onclick="handleFreePlanClick()">Current plan</button>
+      </div>
+
+      <div class="plan featured">
+        <div class="plan-info">
+          <h3>Creator</h3>
+          <div class="plan-price"><b>$9</b> / month</div>
+          <ul class="plan-features">
+            <li>10 h / month</li>
+            <li>Audio + video</li>
+            <li>50+ languages</li>
+            <li>AI summary</li>
+            <li>TXT / DOCX / SRT export</li>
+            <li>Timestamped speaker turns</li>
+          </ul>
+          <div class="paypal-btn-wrap" id="paypal-btn-creator"></div>
+        </div>
+      </div>
+
+      <div class="plan">
+        <div class="plan-info">
+          <h3>Pro / Team</h3>
+          <div class="plan-price"><b>$19</b> / month</div>
+          <ul class="plan-features">
+            <li>30 h / month</li>
+            <li>Everything in Creator</li>
+            <li>Advanced subtitles</li>
+            <li>Advanced SRT / VTT subtitles</li>
+            <li>API access</li>
+          </ul>
+          <div class="paypal-btn-wrap" id="paypal-btn-pro"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="contact-head">
+      <h2>Get in touch</h2>
+      <p>Questions, feedback, or a custom plan? Send us a message.</p>
+    </div>
+    <div class="contact-card">
+      <div class="contact-success" id="contactSuccess">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+        Thanks — we'll get back to you shortly.
+      </div>
+      <form id="contactForm" onsubmit="handleContactSubmit(event)">
+        <label class="field-label">NAME</label>
+        <input type="text" id="contactName" placeholder="Your name" autocomplete="name" required>
+
+        <label class="field-label">EMAIL</label>
+        <input type="email" id="contactEmail" placeholder="you@example.com" autocomplete="email" required>
+
+        <label class="field-label">MESSAGE</label>
+        <textarea id="contactMessage" placeholder="How can we help?" rows="4" required></textarea>
+
+        <div class="contact-error" id="contactError"></div>
+
+        <button type="submit" class="btn-primary" id="contactSubmitBtn" style="width:100%;">
+          <span class="spinner"></span>
+          <span class="btn-label">Send message</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="faq-title" style="margin-top:48px;">
+    <h2 id="faq-title" style="font-size:22px;margin-bottom:12px;">Questions, answered.</h2>
+    <details style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <summary><strong>What videos can I transcribe?</strong></summary>
+      <p style="color:var(--text-dim);margin-top:8px;">Public links from major video platforms are supported, subject to availability and access rules.</p>
+    </details>
+    <details style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <summary><strong>Can I export subtitles?</strong></summary>
+      <p style="color:var(--text-dim);margin-top:8px;">Creator and Pro users can export SRT and VTT subtitle files. TXT export is available on the Free plan.</p>
+    </details>
+    <details style="padding:10px 0;">
+      <summary><strong>Do I need a credit card to start?</strong></summary>
+      <p style="color:var(--text-dim);margin-top:8px;">No. Start free and upgrade only when you need more minutes or formats.</p>
+    </details>
+  </section>
+
+</div>
+
+<footer>
+  <span>TranscribeAI</span>
+  <span>Tangier, Morocco</span>
+</footer>
+
+<div class="modal-overlay" id="authOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAuthModal()">&times;</button>
+    <h3 id="authTitle">Sign in</h3>
+    <p class="sub" id="authSub">Welcome back.</p>
+    <div class="modal-error" id="authError"></div>
+    <div class="modal-success" id="authSuccess"></div>
+    <input type="email" id="authEmail" name="email" placeholder="Email" autocomplete="email" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('authPassword').focus();}">
+    <input type="password" id="authPassword" name="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();handleAuthSubmit();}">
+    <button class="btn-primary" id="authSubmitBtn" onclick="handleAuthSubmit()">
+      <span class="spinner"></span>
+      <span class="btn-label">Sign in</span>
+    </button>
+    <div class="modal-toggle" id="authToggle">
+      No account? <a onclick="switchAuthMode()">Sign up</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://pulwpdgqcopnqzesnumj.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1bHdwZGdxY29wbnF6ZXNudW1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2MTgzNjIsImV4cCI6MjEwNDE5NDM2Mn0.Qido_icFbOHXhamsW3U4nY92awhecEhO7fIASN66oq8";
+const API_BASE = ""; // same-origin: page is served by the same Render service as the API
+
+const { createClient } = supabase;
+// Use sessionStorage instead of the default localStorage so the session
+// does not survive closing the tab/browser — the person must sign in
+// again each time they open the site, by design.
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
+});
+
+let currentSession = null;
+let authMode = "signin";
+let lastResult = null;
+
+async function initSession() {
+  const { data } = await sb.auth.getSession();
+  currentSession = data.session;
+  updateAuthUI();
+  if (currentSession) loadProfile();
+}
+sb.auth.onAuthStateChange((_event, session) => {
+  currentSession = session;
+  updateAuthUI();
+  if (session) {
+    loadProfile();
+    resetInactivityTimer();
+  } else if (inactivityTimer) {
+    clearTimeout(inactivityTimer);
+  }
+});
+
+function updateAuthUI() {
+  const area = document.getElementById('authArea');
+  const freeBtn = document.getElementById('freePlanBtn');
+  if (currentSession) {
+    const email = currentSession.user.email;
+    area.innerHTML = `
+      <span class="pill">${email}</span>
+      <span class="btn-ghost" onclick="handleSignOut()">Sign out</span>
+    `;
+    if (freeBtn) freeBtn.textContent = 'Your current plan';
+  } else {
+    area.innerHTML = `
+      <span class="btn-ghost" onclick="openAuthModal('signin')">Sign in</span>
+      <button class="btn-signin" onclick="openAuthModal('signup')">Get started</button>
+    `;
+    document.getElementById('usageWrap').classList.remove('show');
+    if (freeBtn) freeBtn.textContent = 'Get started free';
+  }
+}
+
+function handleFreePlanClick() {
+  if (currentSession) return; // already signed in — Free is their default plan, nothing to do
+  openAuthModal('signup');
+}
+
+async function handleSignOut() {
+  await sb.auth.signOut();
+  resetPageState();
+}
+
+function resetPageState() {
+  const urlField = document.getElementById('urlInput');
+  urlField.value = '';
+  urlField.setAttribute('readonly', 'readonly'); // re-arm the autofill guard
+  document.getElementById('langSelect').value = 'auto';
+  document.getElementById('statusLine').classList.remove('show', 'error');
+  document.getElementById('statusLine').textContent = '';
+  document.getElementById('resultCard').classList.remove('show');
+  document.getElementById('transcriptText').textContent = '';
+  document.getElementById('featureActions').style.display = 'none';
+  document.getElementById('summaryCard').style.display = 'none';
+  document.getElementById('summaryText').textContent = '';
+  lastResult = null;
+  document.getElementById('usageWrap').classList.remove('show');
+  document.getElementById('usageFill').style.width = '0%';
+}
+
+function openAuthModal(mode) {
+  authMode = mode || 'signin';
+  applyAuthModeUI();
+  document.getElementById('authOverlay').classList.add('show');
+  document.getElementById('authError').classList.remove('show');
+  document.getElementById('authSuccess').classList.remove('show');
+  clearAuthFields();
+  hidePayPalButtons();
+  setTimeout(() => document.getElementById('authEmail').focus(), 80);
+}
+function clearAuthFields() {
+  document.getElementById('authEmail').value = '';
+  document.getElementById('authPassword').value = '';
+}
+function closeAuthModal() {
+  document.getElementById('authOverlay').classList.remove('show');
+  showPayPalButtons();
+}
+function hidePayPalButtons() {
+  ['paypal-btn-creator', 'paypal-btn-pro'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.visibility = 'hidden';
+  });
+}
+function showPayPalButtons() {
+  ['paypal-btn-creator', 'paypal-btn-pro'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.visibility = 'visible';
+  });
+}
+function switchAuthMode() {
+  authMode = authMode === 'signin' ? 'signup' : 'signin';
+  applyAuthModeUI();
+}
+function applyAuthModeUI() {
+  document.getElementById('authTitle').textContent = authMode === 'signin' ? 'Sign in' : 'Create account';
+  document.getElementById('authSub').textContent = authMode === 'signin' ? 'Welcome back.' : 'Start with 30 free minutes a month.';
+  document.getElementById('authSubmitBtn').querySelector('.btn-label').textContent = authMode === 'signin' ? 'Sign in' : 'Create account';
+  document.getElementById('authToggle').innerHTML = authMode === 'signin'
+    ? `No account? <a onclick="switchAuthMode()">Sign up</a>`
+    : `Already have an account? <a onclick="switchAuthMode()">Sign in</a>`;
+  // Tells the browser whether this is a login (offer saved password) or a
+  // signup (offer to save a new one) so it can prompt to remember it.
+  document.getElementById('authPassword').setAttribute(
+    'autocomplete', authMode === 'signin' ? 'current-password' : 'new-password'
+  );
+}
+
+async function handleAuthSubmit() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const errorEl = document.getElementById('authError');
+  const successEl = document.getElementById('authSuccess');
+  const btn = document.getElementById('authSubmitBtn');
+  errorEl.classList.remove('show');
+  successEl.classList.remove('show');
+
+  if (!email || !password) {
+    errorEl.textContent = "Enter an email and password.";
+    errorEl.classList.add('show');
+    return;
+  }
+  if (authMode === 'signup' && password.length < 6) {
+    errorEl.textContent = "Password must be at least 6 characters.";
+    errorEl.classList.add('show');
+    return;
+  }
+
+  btn.classList.add('loading'); btn.disabled = true;
+  try {
+    if (authMode === 'signin') {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      closeAuthModal();
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+
+      // Supabase returns success (no error) with an empty identities array
+      // when the email is already registered, instead of a clear error —
+      // detect that case explicitly so the person isn't left guessing.
+      if (data.user && data.user.identities && data.user.identities.length === 0) {
+        errorEl.textContent = "An account with this email already exists. Try signing in instead.";
+        errorEl.classList.add('show');
+        return;
+      }
+
+      if (data.session) {
+        closeAuthModal();
+      } else {
+        successEl.textContent = "Check your email to confirm your account, then sign in.";
+        successEl.classList.add('show');
+      }
+    }
+  } catch (err) {
+    errorEl.textContent = friendlyAuthError(err.message);
+    errorEl.classList.add('show');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+function friendlyAuthError(message) {
+  const msg = (message || '').toLowerCase();
+  if (msg.includes('already registered') || msg.includes('already exists')) {
+    return 'An account with this email already exists. Try signing in instead.';
+  }
+  if (msg.includes('invalid login credentials')) {
+    return 'Incorrect email or password.';
+  }
+  if (msg.includes('email not confirmed')) {
+    return 'Please confirm your email first — check your inbox for the confirmation link.';
+  }
+  if (msg.includes('password') && msg.includes('6')) {
+    return 'Password must be at least 6 characters.';
+  }
+  return message || 'Something went wrong. Please try again.';
+}
+
+async function loadProfile() {
+  if (!currentSession) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/me`, {
+      headers: { Authorization: `Bearer ${currentSession.access_token}` }
+    });
+    if (!res.ok) return;
+    const profile = await res.json();
+    const limit = profile.minutes_limit || 30;
+    const used = profile.minutes_used_this_period || 0;
+    const pct = Math.min(100, (used / limit) * 100);
+
+    document.getElementById('usageWrap').classList.add('show');
+    document.getElementById('usageText').textContent = `${used.toFixed(1)} / ${limit} min · ${profile.plan}`;
+    document.getElementById('usageFill').style.width = `${pct}%`;
+
+    const freeBtn = document.getElementById('freePlanBtn');
+    if (freeBtn) {
+      freeBtn.textContent = profile.plan === 'free' ? 'Your current plan' : 'Downgrade to Free';
+    }
+  } catch (e) { /* silent */ }
+}
+
+async function handleTranscribe() {
+  const url = document.getElementById('urlInput').value.trim();
+  const language = document.getElementById('langSelect').value;
+  const statusLine = document.getElementById('statusLine');
+  const btn = document.getElementById('transcribeBtn');
+
+  statusLine.classList.remove('show', 'error');
+
+  if (!url) {
+    statusLine.textContent = 'Paste a video link first.';
+    statusLine.classList.add('show', 'error');
+    return;
+  }
+  if (!currentSession) {
+    openAuthModal('signup');
+    return;
+  }
+
+  btn.classList.add('loading'); btn.disabled = true;
+  statusLine.textContent = 'Downloading and transcribing — this can take a minute for longer videos…';
+  statusLine.classList.add('show');
+  document.getElementById('resultCard').classList.remove('show');
+
+  try {
+    const res = await fetch(`${API_BASE}/api/transcribe`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${currentSession.access_token}`
+      },
+        body: JSON.stringify({ url, language })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Transcription failed.');
+
+    document.getElementById('transcriptText').textContent = data.transcript;
+    lastResult = data;
+    document.getElementById('featureActions').style.display = 'flex';
+    document.getElementById('resultMeta').textContent = `TRANSCRIPT · ${data.platform.toUpperCase()} · ${Math.round(data.duration_seconds || 0)}s`;
+    document.getElementById('resultCard').classList.add('show');
+    statusLine.classList.remove('show');
+    loadProfile();
+  } catch (err) {
+    statusLine.textContent = err.message;
+    statusLine.classList.add('show', 'error');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+function handleCopy() {
+  const text = document.getElementById('transcriptText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    const label = document.getElementById('copyLabel');
+    btn.classList.add('copied');
+    label.textContent = 'Copied';
+    setTimeout(() => { btn.classList.remove('copied'); label.textContent = 'Copy'; }, 1800);
+  });
+}
+
+async function handleSummary() {
+  if (!lastResult || !currentSession) return;
+  const summaryCard = document.getElementById('summaryCard');
+  const summaryText = document.getElementById('summaryText');
+  summaryText.textContent = 'Generating summary…';
+  summaryCard.style.display = 'block';
+  try {
+    const res = await fetch(`${API_BASE}/api/summary`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentSession.access_token}` },
+      body: JSON.stringify({ transcript: lastResult.transcript, language: lastResult.detected_language || 'auto' })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Summary failed.');
+    summaryText.textContent = data.summary;
+  } catch (err) {
+    summaryText.textContent = err.message;
+  }
+}
+
+async function handleExport(fileFormat) {
+  if (!lastResult || !currentSession) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/export/${fileFormat}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentSession.access_token}` },
+      body: JSON.stringify({ transcript: lastResult.transcript, language: lastResult.detected_language || 'auto', segments: lastResult.segments || [] })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.detail || 'Export failed.');
+    }
+    const blob = await res.blob();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `transcribeai-transcript.${fileFormat}`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function handleUpgradeClick(plan) {
+  if (!currentSession) { openAuthModal('signup'); return; }
+  alert('Please use the Subscribe button below the plan you want.');
+}
+
+// ---------- PayPal Subscriptions ----------
+const PAYPAL_CLIENT_ID = "BAADiKsFGaX64oemgWeXBvYfiBxvVjD43e_Az_Sz720dMqOf_Jrh-hlJpb_deSSdVKYybyEYztN0T5JI-g";
+const PAYPAL_PLAN_IDS = {
+  creator: "P-65J00218TV741221ANK2BUBA",
+  pro: "P-0WT093369V964314UNK2PJYI"
+};
+
+function loadPayPalSdk() {
+  return new Promise((resolve, reject) => {
+    if (window.paypal) { resolve(window.paypal); return; }
+    const script = document.createElement('script');
+    script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&vault=true&intent=subscription&locale=en_US`;
+    script.onload = () => resolve(window.paypal);
+    script.onerror = () => reject(new Error('Could not load PayPal.'));
+    document.head.appendChild(script);
+  });
+}
+
+async function renderPayPalButtons() {
+  try {
+    const paypal = await loadPayPalSdk();
+    ['creator', 'pro'].forEach(plan => {
+      const container = document.getElementById(`paypal-btn-${plan}`);
+      if (!container) return;
+      container.innerHTML = '';
+      paypal.Buttons({
+        style: { shape: 'rect', color: plan === 'creator' ? 'gold' : 'black', layout: 'horizontal', label: 'subscribe', height: 40 },
+        createSubscription: function (data, actions) {
+          if (!currentSession) {
+            openAuthModal('signup');
+            return Promise.reject(new Error('Not signed in'));
+          }
+          return actions.subscription.create({ plan_id: PAYPAL_PLAN_IDS[plan] });
+        },
+        onApprove: async function (data) {
+          try {
+            const res = await fetch(`${API_BASE}/api/billing/confirm-subscription`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${currentSession.access_token}`
+              },
+              body: JSON.stringify({ subscription_id: data.subscriptionID, plan })
+            });
+            const result = await res.json().catch(() => ({}));
+            if (res.ok) {
+              alert(`Subscribed to ${plan === 'creator' ? 'Creator' : 'Pro'}! Your plan is now active.`);
+              loadProfile();
+            } else {
+              const detail = result.detail || `Server returned ${res.status}`;
+              alert(`Payment approved, but activating your plan failed:\n${detail}\n\nSubscription ID: ${data.subscriptionID}`);
+            }
+          } catch (e) {
+            alert(`Payment approved, but activating your plan failed:\n${e.message}\n\nSubscription ID: ${data.subscriptionID}`);
+          }
+        },
+        onError: function () {
+          alert('Something went wrong with PayPal. Please try again.');
+        }
+      }).render(`#paypal-btn-${plan}`);
+    });
+  } catch (e) {
+    console.warn('PayPal buttons could not be loaded.');
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('authOverlay').classList.contains('show')) {
+    closeAuthModal();
+  }
+});
+
+// Clicking the dimmed backdrop closes the modal, like clicking outside a dialog normally does.
+document.getElementById('authOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'authOverlay') closeAuthModal();
+});
+
+// ---------- Contact form ----------
+async function handleContactSubmit(event) {
+  event.preventDefault();
+  const name = document.getElementById('contactName').value.trim();
+  const email = document.getElementById('contactEmail').value.trim();
+  const message = document.getElementById('contactMessage').value.trim();
+  const errorEl = document.getElementById('contactError');
+  const btn = document.getElementById('contactSubmitBtn');
+  const form = document.getElementById('contactForm');
+  const successEl = document.getElementById('contactSuccess');
+
+  errorEl.classList.remove('show');
+
+  if (!name || !email || !message) {
+    errorEl.textContent = 'Please fill in every field.';
+    errorEl.classList.add('show');
+    return;
+  }
+
+  btn.classList.add('loading'); btn.disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, message })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Could not send your message.');
+
+    form.classList.add('contact-form-hidden');
+    successEl.classList.add('show');
+    document.getElementById('contactName').value = '';
+    document.getElementById('contactEmail').value = '';
+    document.getElementById('contactMessage').value = '';
+
+    setTimeout(() => {
+      successEl.classList.remove('show');
+      form.classList.remove('contact-form-hidden');
+    }, 3000);
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.classList.add('show');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+// ---------- Auto sign-out after inactivity ----------
+// Signs the user out automatically after 30 minutes with no interaction,
+// and clears any lingering page state (video link, transcript, etc.).
+const INACTIVITY_LIMIT_MS = 30 * 60 * 1000; // 30 minutes
+let inactivityTimer = null;
+
+function resetInactivityTimer() {
+  if (!currentSession) return;
+  if (inactivityTimer) clearTimeout(inactivityTimer);
+  inactivityTimer = setTimeout(async () => {
+    await handleSignOut();
+  }, INACTIVITY_LIMIT_MS);
+}
+
+['mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
+  document.addEventListener(evt, resetInactivityTimer, { passive: true });
+});
+
+initSession();
+renderPayPalButtons();
+resetInactivityTimer();
+</script>
+</body>
+</html>

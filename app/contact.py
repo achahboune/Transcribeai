@@ -9,9 +9,13 @@ Sends from a verified transcribeai.site address, required for delivering
 to arbitrary visitor emails (Resend's shared sandbox address only allows
 sending to the account owner's own verified email).
 """
+import html
+import time
+from collections import defaultdict, deque
+
 import httpx
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, EmailStr, Field
 
 from .config import settings
 
@@ -26,9 +30,34 @@ def _resend_configured() -> bool:
 
 
 class ContactRequest(BaseModel):
-    name: str
+    name: str = Field(max_length=100)
     email: EmailStr
-    message: str
+    message: str = Field(max_length=2000)
+    website: str = ""       # honeypot: real visitors never see or fill this field
+    elapsed_ms: int = 0     # time spent on the form; bots submit instantly
+
+
+# --- very small in-memory rate limit: 5 messages per hour per IP ---
+_CONTACT_HITS: dict[str, deque] = defaultdict(deque)
+CONTACT_LIMIT = 5
+CONTACT_WINDOW_SECONDS = 3600
+
+
+def _client_ip(request: Request) -> str:
+    # The app is only reachable through Caddy, which sets X-Forwarded-For.
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown"))
+
+
+def _rate_limited(ip: str) -> bool:
+    now = time.monotonic()
+    q = _CONTACT_HITS[ip]
+    while q and now - q[0] > CONTACT_WINDOW_SECONDS:
+        q.popleft()
+    if len(q) >= CONTACT_LIMIT:
+        return True
+    q.append(now)
+    return False
 
 
 async def _send_email(to: str, subject: str, html: str):
@@ -46,15 +75,22 @@ async def _send_email(to: str, subject: str, html: str):
 
 
 @router.post("/contact")
-async def contact(payload: ContactRequest):
+async def contact(payload: ContactRequest, request: Request):
     if not _resend_configured():
         raise HTTPException(status_code=501, detail="Contact form is not configured yet.")
 
-    name = payload.name.strip()
-    email = payload.email
-    message = payload.message.strip()
+    # Bots: filled honeypot or instant submission. Answer "ok" so they learn nothing.
+    if payload.website.strip() or (0 < payload.elapsed_ms < 2500):
+        return {"status": "ok"}
 
-    if not name or not message:
+    if _rate_limited(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="Too many messages. Please try again later.")
+
+    name = html.escape(payload.name.strip())
+    email = payload.email
+    message = html.escape(payload.message.strip()).replace("\n", "<br>")
+
+    if not name or not message or len(message) < 5:
         raise HTTPException(status_code=400, detail="Name and message are required.")
 
     # 1. Notify Alaa
@@ -92,6 +128,6 @@ async def contact(payload: ContactRequest):
         # Best-effort: Alaa already got the notification above, so don't
         # fail the whole request, but this shouldn't happen now that the
         # domain is verified, so print it for visibility in Render logs.
-        print(f"[contact] Thank-you email failed: {e}")
+        print(f"[contact] Thank-you email failed: {e}")  # visible in the container logs
 
     return {"status": "ok"}
