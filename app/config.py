@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     groq_translate_model: str = ""
     # Google Analytics 4 measurement id (G-XXXXXXXXXX). Empty = analytics disabled.
     ga_measurement_id: str = ""
+    # Optional web search for the AI fact check (https://serper.dev). Empty = model knowledge only.
+    serper_api_key: str = ""
+    groq_factcheck_model: str = ""
     pyannote_auth_token: str = ""
 
     # PayPal Subscriptions — sandbox by default. Empty client_secret means

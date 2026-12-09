@@ -166,6 +166,7 @@ def transcript_to_pdf(transcript: str, summary: str | None = None, title: str = 
 def plan_capabilities(plan: str) -> dict[str, bool]:
     return {
         "summary": has_plan(plan, "creator"),
+        "fact_check": has_plan(plan, "creator"),
         "docx_export": has_plan(plan, "creator"),
         "pdf_export": has_plan(plan, "creator"),
         "srt_export": has_plan(plan, "creator"),

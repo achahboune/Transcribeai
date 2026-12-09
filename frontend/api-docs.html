@@ -30,7 +30,21 @@
   -H &quot;Authorization: Bearer tai_YOUR_KEY&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -d &#x27;{&quot;transcript&quot;: &quot;Hello everyone&quot;, &quot;segments&quot;: [{&quot;start&quot;: 0.0, &quot;end&quot;: 3.2, &quot;text&quot;: &quot;Hello everyone&quot;}]}&#x27; \
-  -o subtitles.srt</code></pre></section><section class="card api-sec"><h2>Use it in n8n or Python</h2><p><b>n8n:</b> add an <i>HTTP Request</i> node, method <code>POST</code>, URL <code>https://transcribeai.site/api/v1/transcribe</code>, header <code>Authorization</code> = <code>Bearer tai_YOUR_KEY</code>, body type JSON.</p><pre tabindex="0"><code>import requests
+  -o subtitles.srt</code></pre></section><section class="card api-sec"><h2>AI fact check</h2><p><code>POST /api/v1/fact-check</code> (Pro plan). It extracts up to 8 checkable claims from a transcript and marks each one as <code>supported</code>, <code>contradicted</code>, <code>mixed</code> or <code>unverified</code>, with a short explanation. When web search is configured, <code>method</code> is <code>web</code> and each verdict comes with <code>sources</code> (links taken from the search results); otherwise <code>method</code> is <code>model_only</code> and the result relies on the AI model's own knowledge, so treat it with more caution. Limit: 10 fact checks per hour per account.</p><pre tabindex="0"><code>curl -X POST https://transcribeai.site/api/v1/fact-check \
+  -H &quot;Authorization: Bearer tai_YOUR_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;transcript&quot;: &quot;The Eiffel Tower is 330 metres tall...&quot;, &quot;language&quot;: &quot;en&quot;}&#x27;</code></pre><p>Response (shortened):</p><pre tabindex="0"><code>{
+  &quot;method&quot;: &quot;web&quot;,
+  &quot;truncated&quot;: false,
+  &quot;claims&quot;: [
+    {
+      &quot;claim&quot;: &quot;The Eiffel Tower is 330 metres tall.&quot;,
+      &quot;verdict&quot;: &quot;supported&quot;,
+      &quot;explanation&quot;: &quot;Sources give about 330 m including antennas.&quot;,
+      &quot;sources&quot;: [{&quot;title&quot;: &quot;Eiffel Tower&quot;, &quot;url&quot;: &quot;https://example.org/eiffel&quot;}]
+    }
+  ]
+}</code></pre><p class="note">Automated checks can be wrong or incomplete. Always verify the sources before publishing.</p></section><section class="card api-sec"><h2>Use it in n8n or Python</h2><p><b>n8n:</b> add an <i>HTTP Request</i> node, method <code>POST</code>, URL <code>https://transcribeai.site/api/v1/transcribe</code>, header <code>Authorization</code> = <code>Bearer tai_YOUR_KEY</code>, body type JSON.</p><pre tabindex="0"><code>import requests
 
 r = requests.post(
     &quot;https://transcribeai.site/api/v1/transcribe&quot;,
@@ -38,6 +52,6 @@ r = requests.post(
     json={&quot;url&quot;: &quot;https://www.tiktok.com/@user/video/123&quot;, &quot;language&quot;: &quot;auto&quot;},
     timeout=300,
 )
-print(r.json()[&quot;transcript&quot;])</code></pre></section><section class="card api-sec"><h2>Errors</h2><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td>Invalid request, unsupported file type, or the link could not be downloaded</td></tr><tr><td>401</td><td>Missing, invalid or revoked API key</td></tr><tr><td>402</td><td>Monthly minutes used up</td></tr><tr><td>403</td><td>The account is not on the Pro plan</td></tr><tr><td>413</td><td>File too large</td></tr><tr><td>429</td><td>Rate limit reached, retry after the delay in <code>Retry-After</code></td></tr><tr><td>502</td><td>The transcription service returned an error, try again</td></tr></tbody></table><p>Errors are JSON: <code>{"detail": "message"}</code></p></section>
+print(r.json()[&quot;transcript&quot;])</code></pre></section><section class="card api-sec"><h2>Errors</h2><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td>Invalid request, unsupported file type, or the link could not be downloaded</td></tr><tr><td>401</td><td>Missing, invalid or revoked API key</td></tr><tr><td>402</td><td>Monthly minutes used up</td></tr><tr><td>403</td><td>The account is not on the Pro plan</td></tr><tr><td>413</td><td>File too large</td></tr><tr><td>429</td><td>Rate limit reached (60 requests per minute per key, 10 fact checks per hour), retry after the delay in <code>Retry-After</code></td></tr><tr><td>502</td><td>The transcription service returned an error, try again</td></tr></tbody></table><p>Errors are JSON: <code>{"detail": "message"}</code></p></section>
 <section class="card"><h2>Get your API key</h2><p>Sign in, open the <b>API</b> button in the header and create a key. API access is part of the Pro plan.</p><a class="cta" href="/#pricing">See the Pro plan</a></section></main>
 <footer><a href="/">TranscribeAI</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · Tangier, Morocco</footer><script src="/consent.js" defer></script></body></html>

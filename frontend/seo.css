@@ -5,4 +5,4 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.skip-link{position:absolute;left:-9999px;top:8px;background:#fff;color:#0B1B2B;padding:10px 14px;border-radius:8px;z-index:20000;font-weight:600}.skip-link:focus{left:12px;outline:3px solid var(--signal)}
+.skip-link{position:absolute;top:8px;inset-inline-start:12px;transform:translateY(-300%);background:#fff;color:#0B1B2B;padding:10px 14px;border-radius:8px;z-index:20000;font-weight:600}.skip-link:focus{transform:none;outline:3px solid var(--signal)}

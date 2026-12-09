@@ -42,6 +42,7 @@ from .groq_transcriber import (
 from .auth import get_current_user, get_profile, update_minutes_used
 from .billing import router as billing_router
 from .apikeys import create_key, list_keys, revoke_key
+from .factcheck import run_fact_check, rate_limited as fact_rate_limited
 from .contact import router as contact_router
 from .features import (
     clean_dictionary,
@@ -806,6 +807,38 @@ async def transcribe_file(
         raise HTTPException(status_code=502, detail=str(e))
     finally:
         cleanup_job_dir(str(job_dir))
+
+
+class FactCheckRequest(BaseModel):
+    transcript: str = Field(min_length=20, max_length=200000)
+    language: str = "auto"
+
+
+@app.post("/api/fact-check")
+@app.post("/api/v1/fact-check")
+async def fact_check(payload: FactCheckRequest, user=Depends(get_current_user)):
+    profile = await get_profile(user["id"])
+    plan = profile.get("plan", "free")
+    if not has_plan(plan, "creator"):
+        raise HTTPException(
+            status_code=402,
+            detail="AI fact check is available on the Pro plan.",
+        )
+    if not groq_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Fact check is temporarily unavailable. Please try again shortly.",
+        )
+    if fact_rate_limited(user["id"]):
+        raise HTTPException(
+            status_code=429,
+            detail="Fact check limit reached (10 per hour). Please try again later.",
+            headers={"Retry-After": "600"},
+        )
+    try:
+        return await run_fact_check(payload.transcript, payload.language)
+    except TranscriptionError as e:
+        raise HTTPException(status_code=502, detail=str(e))
 
 
 @app.post("/api/summary")

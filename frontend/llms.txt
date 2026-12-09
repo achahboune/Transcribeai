@@ -2,7 +2,7 @@
 
 > TranscribeAI turns video and audio into text, translations, subtitles and AI summaries. It handles Moroccan Darija (including French words mixed into sentences), Arabic, French and 50+ languages. It accepts public TikTok, Instagram, Facebook and X links, or uploaded audio and video files. YouTube links are not supported.
 
-Operated from Tangier, Morocco. Free plan: 300 minutes per month. Pro plan: from $4.99/month billed yearly or $7/month billed monthly (fair use: 80 hours of audio per month, files up to 60 minutes). Audio files are deleted after processing and transcripts are not stored on our servers.
+Operated from Tangier, Morocco. Pro features include subtitles (SRT, VTT), Word and PDF export, AI summaries, AI fact check of claims in transcripts, and API access. Free plan: 300 minutes per month. Pro plan: from $4.99/month billed yearly or $7/month billed monthly (fair use: 80 hours of audio per month, files up to 60 minutes). Audio files are deleted after processing and transcripts are not stored on our servers.
 
 ## Main pages
 - [Home and transcription tool](https://transcribeai.site/): paste a link or upload a file
