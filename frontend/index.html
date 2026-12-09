@@ -1903,6 +1903,19 @@ initSession();
 })();
 resetInactivityTimer();
 
+// ---------- No zoom while typing (keeps pinch-zoom the rest of the time) ----------
+(function lockZoomWhileTyping() {
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (!vp) return;
+  const base = 'width=device-width, initial-scale=1';
+  const locked = base + ', maximum-scale=1';
+  const isField = (el) => !!(el && el.matches && el.matches('input, select, textarea'));
+  document.addEventListener('focusin', (e) => { if (isField(e.target)) vp.setAttribute('content', locked); });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => { if (!isField(document.activeElement)) vp.setAttribute('content', base); }, 250);
+  });
+})();
+
 // ---------- Start in the visitor's language ----------
 applyLang(initialLang());
 

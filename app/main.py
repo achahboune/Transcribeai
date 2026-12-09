@@ -77,6 +77,22 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 @app.middleware("http")
 async def security_and_cache_headers(request: Request, call_next):
     response = await call_next(request)
+
+    # Conditional requests: answer 304 when the browser already has the current file.
+    etag = response.headers.get("etag")
+    inm = request.headers.get("if-none-match")
+    if (
+        etag and inm and response.status_code == 200
+        and request.method in ("GET", "HEAD")
+        and etag in [x.strip() for x in inm.split(",")]
+    ):
+        not_modified = Response(status_code=304)
+        for name in ("etag", "last-modified"):
+            if name in response.headers:
+                not_modified.headers[name] = response.headers[name]
+        not_modified.headers["Cache-Control"] = response.headers.get("cache-control", "no-cache")
+        return not_modified
+
     h = response.headers
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "SAMEORIGIN")
@@ -95,7 +111,7 @@ async def security_and_cache_headers(request: Request, call_next):
         elif path.endswith((".css", ".js", ".txt", ".xml")):
             h["Cache-Control"] = "public, max-age=3600"
         else:
-            h["Cache-Control"] = "public, max-age=300, must-revalidate"
+            h["Cache-Control"] = "no-cache"  # revalidate (ETag -> 304): new deploys show up at once
     return response
 
 
