@@ -30,18 +30,22 @@
   -H &quot;Authorization: Bearer tai_YOUR_KEY&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -d &#x27;{&quot;transcript&quot;: &quot;Hello everyone&quot;, &quot;segments&quot;: [{&quot;start&quot;: 0.0, &quot;end&quot;: 3.2, &quot;text&quot;: &quot;Hello everyone&quot;}]}&#x27; \
-  -o subtitles.srt</code></pre></section><section class="card api-sec"><h2>AI fact check</h2><p><code>POST /api/v1/fact-check</code> (Pro plan). It extracts up to 8 checkable claims from a transcript and marks each one as <code>supported</code>, <code>contradicted</code>, <code>mixed</code> or <code>unverified</code>, with a short explanation. When web search is configured, <code>method</code> is <code>web</code> and each verdict comes with <code>sources</code> (links taken from the search results); otherwise <code>method</code> is <code>model_only</code> and the result relies on the AI model's own knowledge, so treat it with more caution. Limit: 10 fact checks per hour per account.</p><pre tabindex="0"><code>curl -X POST https://transcribeai.site/api/v1/fact-check \
+  -o subtitles.srt</code></pre></section><section class="card api-sec"><h2>AI fact check</h2><p><code>POST /api/v1/fact-check</code> (Pro plan). It extracts up to 8 checkable claims from a transcript, looks for evidence, and rates each claim as <code>true</code> (70% or more), <code>partly</code> (35 to 69%) or <code>false</code> (under 35%), with a truth percentage <code>pct</code>, a short explanation, a <code>basis</code> (<code>sources</code> or <code>general_knowledge</code>) and the <code>sources</code> used. Evidence comes from web search when a search key is configured (<code>method</code>: <code>web</code>), otherwise from Wikipedia (<code>wikipedia</code>), otherwise from the AI model's knowledge (<code>model_only</code>). Limit: 10 fact checks per hour per account.</p><pre tabindex="0"><code>curl -X POST https://transcribeai.site/api/v1/fact-check \
   -H &quot;Authorization: Bearer tai_YOUR_KEY&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -d &#x27;{&quot;transcript&quot;: &quot;The Eiffel Tower is 330 metres tall...&quot;, &quot;language&quot;: &quot;en&quot;}&#x27;</code></pre><p>Response (shortened):</p><pre tabindex="0"><code>{
-  &quot;method&quot;: &quot;web&quot;,
+  &quot;method&quot;: &quot;wikipedia&quot;,
+  &quot;overall_pct&quot;: 78,
+  &quot;counts&quot;: {&quot;true&quot;: 2, &quot;partly&quot;: 1, &quot;false&quot;: 0},
   &quot;truncated&quot;: false,
   &quot;claims&quot;: [
     {
       &quot;claim&quot;: &quot;The Eiffel Tower is 330 metres tall.&quot;,
-      &quot;verdict&quot;: &quot;supported&quot;,
-      &quot;explanation&quot;: &quot;Sources give about 330 m including antennas.&quot;,
-      &quot;sources&quot;: [{&quot;title&quot;: &quot;Eiffel Tower&quot;, &quot;url&quot;: &quot;https://example.org/eiffel&quot;}]
+      &quot;verdict&quot;: &quot;true&quot;,
+      &quot;pct&quot;: 96,
+      &quot;explanation&quot;: &quot;About 330 m including antennas.&quot;,
+      &quot;basis&quot;: &quot;sources&quot;,
+      &quot;sources&quot;: [{&quot;title&quot;: &quot;Eiffel Tower (Wikipedia EN)&quot;, &quot;url&quot;: &quot;https://en.wikipedia.org/wiki/Eiffel_Tower&quot;}]
     }
   ]
 }</code></pre><p class="note">Automated checks can be wrong or incomplete. Always verify the sources before publishing.</p></section><section class="card api-sec"><h2>Use it in n8n or Python</h2><p><b>n8n:</b> add an <i>HTTP Request</i> node, method <code>POST</code>, URL <code>https://transcribeai.site/api/v1/transcribe</code>, header <code>Authorization</code> = <code>Bearer tai_YOUR_KEY</code>, body type JSON.</p><pre tabindex="0"><code>import requests
