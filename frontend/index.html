@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Video to Text in Darija, Arabic, French | TranscribeAI</title>
 <meta name="description" content="Transcribe TikTok, Instagram, Facebook and X videos or audio files in Darija, Arabic, French and 50+ languages. Translate and export SRT.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -602,7 +602,15 @@
   }
 
   @media (max-width: 600px) {
-    html, body { width: 100%; max-width: 100%; }
+    /* Keep the page at its natural viewport width. Allow vertical scrolling,
+       but disallow horizontal panning and pinch gestures on the page. */
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+    }
     .shell { width: 100%; max-width: 100%; padding-left: 16px; padding-right: 16px; }
     .url-row { display: flex; flex-direction: column; width: 100%; gap: 10px; }
     .url-input { display: block; width: 100%; flex: 1 1 auto; }
@@ -616,6 +624,27 @@
   }
 </style>
 
+  <script>
+  // Mobile viewport guard: prevent page-level pinch/double-tap zoom and
+  // horizontal multi-touch panning. Normal one-finger vertical scrolling
+  // and normal input editing remain available.
+  (function installMobileViewportGuard() {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!coarse) return;
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', function (e) {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+  })();
+  </script>
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="skip">Skip to main content</a>
@@ -1106,11 +1135,9 @@ document.querySelectorAll('.platform-option').forEach((button) => {
       option.classList.toggle('active', active);
       option.setAttribute('aria-pressed', String(active));
     });
-    const input = document.getElementById('urlInput');
-    if (input) {
-      updateLinkPlaceholder();
-      input.focus();
-    }
+    // Do not autofocus the URL field on touch devices: this opens the
+    // keyboard unexpectedly and can trigger browser zoom/pan on mobile.
+    updateLinkPlaceholder();
   });
 });
 
