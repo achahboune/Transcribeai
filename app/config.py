@@ -17,10 +17,7 @@ class Settings(BaseSettings):
     ga_measurement_id: str = ""
     # Optional web search for the AI fact check (https://serper.dev). Empty = model knowledge only.
     serper_api_key: str = ""
-    groq_factcheck_model: str = ""
-    # Groq built-in web search (same Groq key): first pass, then a stronger retry for unclear claims.
-    groq_search_model: str = "groq/compound-mini"
-    groq_search_fallback_model: str = "groq/compound"
+    groq_factcheck_model: str = "openai/gpt-oss-120b"
     pyannote_auth_token: str = ""
 
     # PayPal Subscriptions — sandbox by default. Empty client_secret means
