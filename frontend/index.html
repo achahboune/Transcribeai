@@ -579,6 +579,43 @@
   }
   @media (prefers-reduced-motion:reduce){.back-to-top{transition:none;}}
 </style>
+
+
+<!-- V19 mobile input and viewport fix -->
+<style id="v19-mobile-fix">
+  /* Keep the layout within the visual device width. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { width: 100%; max-width: 100%; }
+  body { min-width: 0; }
+  .shell, header.top, main, .card, .modal, .modal-overlay,
+  .url-row, .controls-row, .platform-picker, .auth-area {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* iOS/Android browsers may zoom inputs whose computed font is below 16px.
+     Apply this after component-specific rules, including .modal input. */
+  input, select, textarea, .url-input, .modal input {
+    font-size: 16px !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @media (max-width: 600px) {
+    html, body { width: 100%; max-width: 100%; }
+    .shell { width: 100%; max-width: 100%; padding-left: 16px; padding-right: 16px; }
+    .url-row { display: flex; flex-direction: column; width: 100%; gap: 10px; }
+    .url-input { display: block; width: 100%; flex: 1 1 auto; }
+    .platform-picker { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
+    .platform-option { flex: 1 1 calc(50% - 8px); min-width: 0; justify-content: center; }
+    .controls-row { display: flex; flex-wrap: wrap; width: 100%; }
+    .lang-select { width: 100%; min-width: 0; }
+    .modal-overlay { width: 100%; max-width: 100%; }
+    .modal { width: 100%; max-width: 380px; min-width: 0; }
+    img, video, canvas, iframe, svg { max-width: 100%; }
+  }
+</style>
+
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="skip">Skip to main content</a>
@@ -1266,7 +1303,11 @@ function openAuthModal(mode, notice) {
   document.getElementById('authSuccess').classList.remove('show');
   clearAuthFields();
   hidePayPalButtons();
-  setTimeout(() => document.getElementById('authEmail').focus(), 80);
+  // On touch devices, do not autofocus the email field: Android browsers may
+  // zoom the page and open the keyboard as soon as the login modal appears.
+  if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) {
+    setTimeout(() => document.getElementById('authEmail').focus(), 80);
+  }
 }
 function clearAuthFields() {
   document.getElementById('authEmail').value = '';
